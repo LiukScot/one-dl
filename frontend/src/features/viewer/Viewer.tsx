@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { fileUrl, thumbnailUrl, type Download } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { afterwards, animate, LEAVE } from '../../lib/motion';
 import { fileKind, title } from '../downloads/model';
 import { useTouchOverlay } from './useTouchOverlay';
 
@@ -61,6 +62,19 @@ export function Viewer({ item, onClose }: { item: Download; onClose: () => void 
     dialog.current?.showModal();
   }, []);
 
+  // Going back closes it at once: the browser moves the page by itself on a swipe.
+  const leaving = useRef(false);
+  const leave = () => {
+    const panel = dialog.current;
+    if (!panel || leaving.current) return;
+    leaving.current = true;
+    const frames = [
+      { opacity: 1, transform: 'none' },
+      { opacity: 0, transform: 'scale(0.95)' }
+    ];
+    afterwards(animate(panel, frames, { ...LEAVE, fill: 'forwards' }), () => panel.close());
+  };
+
   // Turning the phone changes the width of a slide: the strip would stop between two.
   const latest = useRef(at);
   latest.current = at;
@@ -100,7 +114,16 @@ export function Viewer({ item, onClose }: { item: Download; onClose: () => void 
 
   const name = title(item);
   return (
-    <dialog ref={dialog} className="viewer" aria-label={name} onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className="viewer"
+      aria-label={name}
+      onCancel={(event) => {
+        event.preventDefault();
+        leave();
+      }}
+      onClose={onClose}
+    >
       <div
         className={`viewer-frame${overlay.active || fixed ? ' is-overlay-active' : ''}`}
         {...overlay.handlers}
@@ -121,7 +144,7 @@ export function Viewer({ item, onClose }: { item: Download; onClose: () => void 
           ))}
         </div>
         <div className="viewer-bar">
-          <button type="button" className="viewer-btn" aria-label={t('viewer.close')} title={t('viewer.close')} onClick={() => dialog.current?.close()}>
+          <button type="button" className="viewer-btn" aria-label={t('viewer.close')} title={t('viewer.close')} onClick={leave}>
             <ArrowLeft aria-hidden />
           </button>
           <span className="viewer-title">{files.length > 1 ? t('viewer.position', { position: at + 1, count: files.length }) : name}</span>

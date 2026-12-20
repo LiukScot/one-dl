@@ -6,6 +6,7 @@ import { api, type Download, type HistoryEntry } from '../../lib/api';
 import { bytes, when } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { useOverlay } from '../../lib/navigation';
+import { Reveal, useHeightMotion } from '../../lib/Reveal';
 import { isWebLink } from './links';
 import { title } from './model';
 import { KindIcon } from './Thumb';
@@ -62,10 +63,11 @@ export function usePast(query: string, items: Download[] | undefined) {
 export function PastItem({ entry, onRemove }: { entry: HistoryEntry; onRemove: () => void }) {
   const [open, setOpen] = useState(false);
   const { open: add } = useOverlay('add');
+  const row = useHeightMotion<HTMLDivElement>(open);
   const site = entry.kind === 'torrent' ? t('torrent.label') : entry.site;
   return (
-    <li className="list-group-item dl-past">
-      <div className={open ? 'dl-row dl-wrap' : 'dl-row'}>
+    <li className="list-group-item dl-past" data-row={`past-${entry.id}`}>
+      <div ref={row} className={open ? 'dl-row dl-wrap' : 'dl-row'}>
         <span className="dl-thumb">
           <KindIcon kind={entry.kind} />
         </span>
@@ -78,20 +80,22 @@ export function PastItem({ entry, onRemove }: { entry: HistoryEntry; onRemove: (
           <RotateCcw aria-hidden />
         </button>
       </div>
-      {open && (
-        <div className="dl-actions">
-          {isWebLink(entry.url) && (
-            <a className="btn btn-outline-light" href={entry.url} target="_blank" rel="noreferrer">
-              <ExternalLink size={18} aria-hidden />
-              {t('past.open')}
-            </a>
-          )}
-          <button type="button" className="btn btn-outline-light" onClick={onRemove}>
-            <Trash2 size={18} aria-hidden />
-            {t('past.remove')}
-          </button>
-        </div>
-      )}
+      <Reveal>
+        {open && (
+          <div className="dl-actions">
+            {isWebLink(entry.url) && (
+              <a className="btn btn-outline-light" href={entry.url} target="_blank" rel="noreferrer">
+                <ExternalLink size={18} aria-hidden />
+                {t('past.open')}
+              </a>
+            )}
+            <button type="button" className="btn btn-outline-light" onClick={onRemove}>
+              <Trash2 size={18} aria-hidden />
+              {t('past.remove')}
+            </button>
+          </div>
+        )}
+      </Reveal>
     </li>
   );
 }

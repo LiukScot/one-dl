@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { NewLink, Playlist } from '../../lib/api';
 import { duration } from '../../lib/format';
 import { t, tCount } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 import { ChoiceList } from './ChoiceList';
 
 /** The videos of a playlist the server has read: the user picks some and adds
@@ -52,11 +53,13 @@ export function PlaylistVideos({
           {t('playlist.more', { count: playlist.entries.length })}
         </p>
       )}
-      {error && (
-        <p className="dl-detail is-error" role="alert">
-          {error.message}
-        </p>
-      )}
+      <Reveal>
+        {error && (
+          <p className="dl-detail is-error" role="alert">
+            {error.message}
+          </p>
+        )}
+      </Reveal>
       <div className="dl-actions" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
         <button type="button" className="btn btn-outline-light" onClick={onCancel}>
           {t('action.cancel')}

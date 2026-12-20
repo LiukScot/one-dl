@@ -18,6 +18,8 @@ import { useConfirm } from '../../lib/confirm';
 import { speed } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { navigate } from '../../lib/navigation';
+import { Reveal, useHeightMotion } from '../../lib/Reveal';
+import { RowMotion } from '../../lib/RowMotion';
 import { detail, group, percent, removalQuestion, search, title, vpnQuestion, vpnRule } from './model';
 import { FailureLog } from './FailureLog';
 import { PastItem, usePast } from './PastDownloads';
@@ -79,9 +81,10 @@ function useActions() {
 type Actions = ReturnType<typeof useActions>;
 
 /** `whole` shows the title and the line under it without cutting them. */
-function Row({ item, whole, children }: { item: Download; whole?: boolean; children?: ReactNode }) {
+function Row({ item, whole = false, children }: { item: Download; whole?: boolean; children?: ReactNode }) {
+  const row = useHeightMotion<HTMLDivElement>(whole);
   return (
-    <div className={whole ? 'dl-row dl-wrap' : 'dl-row'}>
+    <div ref={row} className={whole ? 'dl-row dl-wrap' : 'dl-row'}>
       <Thumb item={item} />
       <div className="dl-text">
         <div className="dl-title">{title(item)}</div>
@@ -96,7 +99,7 @@ function Failed({ item, actions }: { item: Download; actions: Actions }) {
   const asks = useAsksFirst();
   const [open, setOpen] = useState(false);
   return (
-    <li className="list-group-item">
+    <li className="list-group-item" data-row={item.id}>
       <Row item={item} />
       <div className="dl-actions" style={{ marginLeft: '3.5rem' }}>
         {(item.error_kind === 'login' || item.error_kind === 'unavailable') && (
@@ -126,7 +129,7 @@ function Failed({ item, actions }: { item: Download; actions: Actions }) {
           </button>
         )}
       </div>
-      {item.has_log && open && <FailureLog item={item} />}
+      <Reveal>{item.has_log && open && <FailureLog item={item} />}</Reveal>
     </li>
   );
 }
@@ -177,7 +180,7 @@ function Item({ item, actions }: { item: Download; actions: Actions }) {
   const value = item.status === 'running' || item.status === 'paused' ? percent(item) : null;
   const seeding = item.status === 'done' ? item.torrent : null;
   return (
-    <li className="list-group-item">
+    <li className="list-group-item" data-row={item.id}>
       <Row item={item} whole={open}>
         {seeding ? (
           <button
@@ -194,25 +197,29 @@ function Item({ item, actions }: { item: Download; actions: Actions }) {
           <Controls item={item} actions={actions} />
         )}
       </Row>
-      {seeding && open && (
-        <SeedingDetails item={item} torrent={seeding} onChange={(change) => actions.changeSeeding(item.id, change)} onRemove={() => actions.remove(item)} />
-      )}
+      <Reveal>
+        {seeding && open && (
+          <SeedingDetails item={item} torrent={seeding} onChange={(change) => actions.changeSeeding(item.id, change)} onRemove={() => actions.remove(item)} />
+        )}
+      </Reveal>
       {value !== null && (
         <div className="dl-bar" role="progressbar" aria-label={title(item)} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
           <span style={{ width: `${value}%` }} />
         </div>
       )}
-      {item.status === 'done' && item.files.length > 1 && (!seeding || open) && (
-        <ul className="dl-file-links">
-          {item.files.map((file, index) => (
-            <li key={file.path}>
-              <a className="dl-detail" href={fileUrl(item.id, index)} download aria-label={t('action.saveFile', { name: file.path })}>
-                {file.path}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Reveal>
+        {item.status === 'done' && item.files.length > 1 && (!seeding || open) && (
+          <ul className="dl-file-links">
+            {item.files.map((file, index) => (
+              <li key={file.path}>
+                <a className="dl-detail" href={fileUrl(item.id, index)} download aria-label={t('action.saveFile', { name: file.path })}>
+                  {file.path}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Reveal>
     </li>
   );
 }
@@ -220,7 +227,7 @@ function Item({ item, actions }: { item: Download; actions: Actions }) {
 function Section({ title: heading, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="dl-section-title">{heading}</h2>
+      <h2 className="dl-section-title" data-row={heading}>{heading}</h2>
       {children}
     </section>
   );
@@ -267,35 +274,44 @@ export function DownloadsPage() {
   const found = search(items, query.trim());
   const groups = group(found);
   const empty = data !== undefined && past.settled && !past.error && found.length + past.entries.length === 0;
+  // While a search runs, or before the first answers, the rows change all at once.
+  const still = data === undefined || past.waiting || query !== '' || !past.settled;
   const clear = async () => {
     if (await confirm({ title: t('past.clearQuestion'), text: t('past.clearText'), action: t('past.clear'), destructive: true })) past.clear();
   };
   return (
-    <>
+    <RowMotion still={still}>
       <h1 className="dl-heading">{t('downloads.title')}</h1>
       <div className="dl-tiles">
         <SpeedTile down={down} up={up} />
         <VpnTile />
       </div>
-      {error && (
-        <p className="dl-detail is-error" role="alert">
-          {t('loadError', { error: error.message })}
-        </p>
-      )}
-      {(actions.error ?? past.refused) && (
-        <p className="dl-detail is-error" role="alert">
-          {(actions.error ?? past.refused)!.message}
-        </p>
-      )}
-      {past.error && !error && (
-        <p className="dl-detail is-error" role="alert">
-          {t('past.error', { error: past.error.message })}
-        </p>
-      )}
+      <Reveal>
+        {error && (
+          <p className="dl-detail is-error" role="alert">
+            {t('loadError', { error: error.message })}
+          </p>
+        )}
+      </Reveal>
+      <Reveal>
+        {(actions.error ?? past.refused) && (
+          <p className="dl-detail is-error" role="alert">
+            {(actions.error ?? past.refused)!.message}
+          </p>
+        )}
+      </Reveal>
+      <Reveal>
+        {past.error && !error && (
+          <p className="dl-detail is-error" role="alert">
+            {t('past.error', { error: past.error.message })}
+          </p>
+        )}
+      </Reveal>
       {searchable && !past.waiting && (
         <input
           className="form-control"
           style={{ marginTop: '1.25rem' }}
+          data-row="search"
           type="search"
           name="download"
           autoComplete="off"
@@ -306,7 +322,7 @@ export function DownloadsPage() {
         />
       )}
       {empty && query !== '' && (
-        <p className="dl-empty" role="status">
+        <p className="dl-empty" role="status" data-row="none">
           {t('search.none', { query: query.trim() })}
         </p>
       )}
@@ -331,7 +347,7 @@ export function DownloadsPage() {
         </ul>
       )}
       {past.entries.length > 0 && (
-        <div className="dl-actions dl-more">
+        <div className="dl-actions dl-more" data-row="more">
           {past.more && (
             <button type="button" className="btn btn-outline-light" disabled={past.more.loading} onClick={past.more.load}>
               {t('past.more')}
@@ -345,7 +361,7 @@ export function DownloadsPage() {
           )}
         </div>
       )}
-      {empty && query === '' && <p className="dl-empty">{t('empty')}</p>}
-    </>
+      {empty && query === '' && <p className="dl-empty" data-row="empty">{t('empty')}</p>}
+    </RowMotion>
   );
 }

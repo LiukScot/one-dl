@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type AnimationEvent, type CSS
 import { api, ApiError, NEEDS_CONSENT, type Choices, type NewLink } from '../../lib/api';
 import { t, tCount } from '../../lib/i18n';
 import { useKeyboardRoom } from '../../lib/keyboardRoom';
+import { Reveal } from '../../lib/Reveal';
 import { DOWNLOADS_KEY } from './DownloadsPage';
 import { LinkChoices } from './LinkChoices';
 import { isMagnet, isWebLink, LINK_LIMIT, playlistLink, typedLinks } from './links';
@@ -169,9 +170,13 @@ export function AddSheet({ link = '', onClose }: { link?: string; onClose: () =>
     >
       <div className="dl-sheet" role="dialog" aria-modal="true" aria-labelledby="add-title" onAnimationEnd={closed}>
         {read.data ? (
-          <TorrentFiles draft={read.data} consented={read.variables.consented} incognito={incognito} onAdded={added} onCancel={close} />
+          <div className="dl-fade">
+            <TorrentFiles draft={read.data} consented={read.variables.consented} incognito={incognito} onAdded={added} onCancel={close} />
+          </div>
         ) : videos ? (
-          <PlaylistVideos playlist={videos} pending={add.isPending} error={add.error} onAdd={add.mutate} onCancel={close} />
+          <div className="dl-fade">
+            <PlaylistVideos playlist={videos} pending={add.isPending} error={add.error} onAdd={add.mutate} onCancel={close} />
+          </div>
         ) : (
           <form onSubmit={submit}>
             <h2 id="add-title" className="appearance-group-title">
@@ -209,30 +214,34 @@ export function AddSheet({ link = '', onClose }: { link?: string; onClose: () =>
               }}
               required
             />
-            {playlist === 'inside' && (
-              <button
-                type="button"
-                className="dl-row dl-wrap dl-choices"
-                disabled={pending}
-                onClick={() => {
-                  forget();
-                  list.mutate(url);
-                }}
-              >
-                <span className="dl-text">
-                  <span className="dl-title block">{t('playlist.choose')}</span>
-                  <span className="dl-detail block">{t('playlist.inside')}</span>
-                </span>
-                <ListVideo size={20} aria-hidden />
-              </button>
-            )}
-            {!magnet && (
-              <LinkChoices
-                choices={choices}
-                note={last.error && !choices ? t('loadError', { error: last.error.message }) : t(changed ? 'choices.kept' : 'choices.same')}
-                onChange={setChanged}
-              />
-            )}
+            <Reveal>
+              {playlist === 'inside' && (
+                <button
+                  type="button"
+                  className="dl-row dl-wrap dl-choices"
+                  disabled={pending}
+                  onClick={() => {
+                    forget();
+                    list.mutate(url);
+                  }}
+                >
+                  <span className="dl-text">
+                    <span className="dl-title block">{t('playlist.choose')}</span>
+                    <span className="dl-detail block">{t('playlist.inside')}</span>
+                  </span>
+                  <ListVideo size={20} aria-hidden />
+                </button>
+              )}
+            </Reveal>
+            <Reveal>
+              {!magnet && (
+                <LinkChoices
+                  choices={choices}
+                  note={last.error && !choices ? t('loadError', { error: last.error.message }) : t(changed ? 'choices.kept' : 'choices.same')}
+                  onChange={setChanged}
+                />
+              )}
+            </Reveal>
             <label className="dl-row dl-wrap dl-choice">
               <span className="dl-text">
                 <span className="dl-title block">{t('incognito.title')}</span>
@@ -247,22 +256,30 @@ export function AddSheet({ link = '', onClose }: { link?: string; onClose: () =>
                 onChange={() => setIncognito(!incognito)}
               />
             </label>
-            {read.isPending && typeof read.variables.torrent === 'string' && (
-              <p className="dl-note" role="status" style={{ marginTop: '0.875rem' }}>
-                {t('torrent.reading')}
-              </p>
-            )}
-            {list.isPending && (
-              <p className="dl-note" role="status" style={{ marginTop: '0.875rem' }}>
-                {t('playlist.reading')}
-              </p>
-            )}
-            {asks && <VpnWarning />}
-            {error && (
-              <p className="dl-detail is-error" role="alert">
-                {error}
-              </p>
-            )}
+            <Reveal>
+              {read.isPending && typeof read.variables.torrent === 'string' && (
+                <p className="dl-note" role="status" style={{ marginTop: '0.875rem' }}>
+                  {t('torrent.reading')}
+                </p>
+              )}
+            </Reveal>
+            <Reveal>
+              {list.isPending && (
+                <p className="dl-note" role="status" style={{ marginTop: '0.875rem' }}>
+                  {t('playlist.reading')}
+                </p>
+              )}
+            </Reveal>
+            <Reveal>
+              {asks && <VpnWarning />}
+            </Reveal>
+            <Reveal>
+              {error && (
+                <p className="dl-detail is-error" role="alert">
+                  {error}
+                </p>
+              )}
+            </Reveal>
             {/* No `accept`: iOS greys out the files whose extension it does not know. */}
             <input
               ref={picker}

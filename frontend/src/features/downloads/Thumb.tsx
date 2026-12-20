@@ -17,11 +17,21 @@ export function KindIcon({ kind }: { kind: string | null }) {
 /** The picture of a download. A finished one opens its files. */
 export function Thumb({ item }: { item: Download }) {
   const [missing, setMissing] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const { open } = useOverlay('viewer');
   const picture = (
     <>
       <KindIcon kind={item.torrent ? 'torrent' : item.status === 'queued' ? null : item.kind} />
-      {item.status === 'done' && !missing && <img src={thumbnailUrl(item.id)} alt="" loading="lazy" onError={() => setMissing(true)} />}
+      {item.status === 'done' && !missing && (
+        <img
+          src={thumbnailUrl(item.id)}
+          alt=""
+          loading="lazy"
+          data-loaded={loaded || undefined}
+          onLoad={() => setLoaded(true)}
+          onError={() => setMissing(true)}
+        />
+      )}
     </>
   );
   if (viewable(item).length === 0) return <span className="dl-thumb">{picture}</span>;
