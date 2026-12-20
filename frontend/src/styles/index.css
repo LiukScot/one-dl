@@ -1150,21 +1150,23 @@ button.dl-thumb:focus-visible {
   outline-offset: 2px;
 }
 
-.dl-history-tools {
+.dl-list {
   margin-top: 1.25rem;
 }
 
-.dl-history-tools > .form-control {
-  flex: 1;
-  min-width: 0;
+/* A download without its files: quieter than those the server still has. */
+.dl-past .dl-title {
+  color: hsl(var(--muted-foreground));
 }
 
-.dl-history-tools > .btn {
-  flex: none;
+.dl-past .dl-text {
+  text-align: start;
 }
 
-.dl-history {
-  margin-top: 1.25rem;
+.dl-past .dl-text:focus-visible {
+  border-radius: 0.5rem;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 .dl-more {

@@ -29,7 +29,10 @@ describe('DownloadsPage', () => {
     const field = () => document.querySelector<HTMLInputElement>('input[type="search"]');
     expect(field(), 'nine are all in view').toBeNull();
 
-    serve({ 'GET /api/downloads': { body: [...items, download({ id: 'l', title: 'Lake swim' })] } });
+    serve({
+      'GET /api/downloads': { body: [...items, download({ id: 'l', title: 'Lake swim' })] },
+      'GET /api/history?search=mountain': { body: { entries: [], more: false } }
+    });
     await page.rerender(<DownloadsPage key="again" />);
     await settle();
     const titles = () => [...document.querySelectorAll('.list-group-item .dl-title')].map((title) => title.textContent);
@@ -39,7 +42,7 @@ describe('DownloadsPage', () => {
     expect(titles()).toEqual(['Lake walk']);
     type(field()!, 'mountain');
     expect(titles()).toEqual([]);
-    expect(document.querySelector('[role="status"]')!.textContent).toContain('mountain');
+    await vi.waitFor(() => expect(document.querySelector('[role="status"]')?.textContent).toContain('mountain'));
   });
 
   it('gives each state of the queue its own buttons, in queue order', async () => {
@@ -55,7 +58,7 @@ describe('DownloadsPage', () => {
     });
     await render(<DownloadsPage />);
     await settle();
-    const rows = [...document.querySelectorAll('section:last-of-type .list-group-segmented > li')];
+    const rows = [...document.querySelectorAll('.dl-list > li')];
     const buttons = rows.map((row) => [...row.querySelectorAll('.dl-row [aria-label]')].map((button) => button.getAttribute('aria-label')));
     expect(buttons).toEqual([
       ['Remove', 'Resume'],

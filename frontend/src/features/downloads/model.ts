@@ -26,11 +26,12 @@ export function group(items: Download[]): Groups {
   };
 }
 
-/** The downloads whose title or site contains every word of `query`. */
+/** The downloads whose title, site and link contain every word of `query`, as
+ *  the server does for the past ones. */
 export function search(items: Download[], query: string): Download[] {
   const words = query.toLocaleLowerCase().split(/\s+/);
   return items.filter((item) => {
-    const text = `${title(item)} ${item.site}`.toLocaleLowerCase();
+    const text = `${title(item)} ${item.site} ${item.url}`.toLocaleLowerCase();
     return words.every((word) => text.includes(word));
   });
 }

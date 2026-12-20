@@ -17,6 +17,7 @@ use tokio_util::sync::CancellationToken;
 use crate::choices::{Choices, Media, Tags};
 use crate::db::{self, Download, File};
 use crate::engine::{self, Failure};
+use crate::history;
 use crate::routing::Engine;
 use crate::tools::Tools;
 use crate::torrents::{store, Torrents};
@@ -591,12 +592,20 @@ impl Queue {
     /// Removes a download from the list, stops it and deletes its files.
     /// Returns whether it was in the list.
     pub async fn remove(&self, id: &str) -> rusqlite::Result<bool> {
+        self.take_away(id, true).await
+    }
+
+    /// `forget` also deletes what the history remembers of the download.
+    async fn take_away(&self, id: &str, forget: bool) -> rusqlite::Result<bool> {
         let (item, torrent) = {
             let conn = self.db();
             let Some(item) = db::get(&conn, id)? else {
                 return Ok(false);
             };
             let torrent = store::metainfo(&conn, id)?;
+            if forget {
+                history::forget(&conn, id)?;
+            }
             db::delete(&conn, id)?;
             // Under the same lock, so the queue cannot start it in between.
             self.stop(id);
@@ -625,7 +634,9 @@ impl Queue {
         let mut removed = 0;
         for item in items {
             if item.status == "done" && !item.files.is_empty() && item.files.iter().all(gone) {
-                self.remove(&item.id).await.map_err(std::io::Error::other)?;
+                self.take_away(&item.id, false)
+                    .await
+                    .map_err(std::io::Error::other)?;
                 removed += 1;
             }
         }
@@ -1300,6 +1311,17 @@ echo two > "$2/2.jpg"; echo "$2/2.jpg"
         queue.remove_missing().await.expect("check");
         assert_eq!(ids(), ["whole", "part", "waiting"]);
         assert!(downloads.join("part-b.jpg").exists());
+
+        assert!(queue.remove("whole").await.expect("remove"));
+        let remembered: Vec<String> = queue
+            .db()
+            .prepare("SELECT download_id FROM history ORDER BY id")
+            .expect("query")
+            .query_map([], |row| row.get(0))
+            .expect("rows")
+            .collect::<Result<_, _>>()
+            .expect("ids");
+        assert_eq!(remembered, ["part", "gone"], "the user removed whole");
     }
 
     #[tokio::test]

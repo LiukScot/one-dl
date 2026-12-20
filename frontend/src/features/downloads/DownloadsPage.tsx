@@ -20,6 +20,7 @@ import { t } from '../../lib/i18n';
 import { navigate } from '../../lib/navigation';
 import { detail, group, percent, removalQuestion, search, title, vpnQuestion, vpnRule } from './model';
 import { FailureLog } from './FailureLog';
+import { PastItem, usePast } from './PastDownloads';
 import { SeedingDetails } from './SeedingDetails';
 import { Thumb } from './Thumb';
 import { useAsksFirst, useTorrents } from './useTorrents';
@@ -258,11 +259,17 @@ export function DownloadsPage() {
   const { data, error } = useDownloads();
   const actions = useActions();
   const [query, setQuery] = useState('');
+  const past = usePast(query.trim(), data);
+  const confirm = useConfirm();
   const items = data ?? [];
   const { up, down } = group(items);
-  const searchable = items.length >= SEARCH_FROM || query !== '';
+  const searchable = items.length + past.entries.length >= SEARCH_FROM || query !== '';
   const found = search(items, query.trim());
   const groups = group(found);
+  const empty = data !== undefined && past.settled && !past.error && found.length + past.entries.length === 0;
+  const clear = async () => {
+    if (await confirm({ title: t('past.clearQuestion'), text: t('past.clearText'), action: t('past.clear'), destructive: true })) past.clear();
+  };
   return (
     <>
       <h1 className="dl-heading">{t('downloads.title')}</h1>
@@ -275,12 +282,17 @@ export function DownloadsPage() {
           {t('loadError', { error: error.message })}
         </p>
       )}
-      {actions.error && (
+      {(actions.error ?? past.refused) && (
         <p className="dl-detail is-error" role="alert">
-          {actions.error.message}
+          {(actions.error ?? past.refused)!.message}
         </p>
       )}
-      {searchable && (
+      {past.error && !error && (
+        <p className="dl-detail is-error" role="alert">
+          {t('past.error', { error: past.error.message })}
+        </p>
+      )}
+      {searchable && !past.waiting && (
         <input
           className="form-control"
           style={{ marginTop: '1.25rem' }}
@@ -293,12 +305,13 @@ export function DownloadsPage() {
           onChange={(event) => setQuery(event.target.value)}
         />
       )}
-      {searchable && found.length === 0 && (
+      {empty && query !== '' && (
         <p className="dl-empty" role="status">
           {t('search.none', { query: query.trim() })}
         </p>
       )}
-      {groups.attention.length > 0 && (
+      {/* The past ones decide whether the search field shows, which would push the rows down. */}
+      {groups.attention.length > 0 && !past.waiting && (
         <Section title={t('section.attention')}>
           <ul className="list-group-segmented">
             {groups.attention.map((item) => (
@@ -307,16 +320,32 @@ export function DownloadsPage() {
           </ul>
         </Section>
       )}
-      {groups.queue.length > 0 && (
-        <Section title={t('section.queue')}>
-          <ul className="list-group-segmented">
-            {groups.queue.map((item) => (
-              <Item key={item.id} item={item} actions={actions} />
-            ))}
-          </ul>
-        </Section>
+      {data && !past.waiting && groups.queue.length + past.entries.length > 0 && (
+        <ul className="list-group-segmented dl-list">
+          {groups.queue.map((item) => (
+            <Item key={item.id} item={item} actions={actions} />
+          ))}
+          {past.entries.map((entry) => (
+            <PastItem key={entry.id} entry={entry} onRemove={() => past.remove(entry.id)} />
+          ))}
+        </ul>
       )}
-      {data && data.length === 0 && !searchable && <p className="dl-empty">{t('empty')}</p>}
+      {past.entries.length > 0 && (
+        <div className="dl-actions dl-more">
+          {past.more && (
+            <button type="button" className="btn btn-outline-light" disabled={past.more.loading} onClick={past.more.load}>
+              {t('past.more')}
+            </button>
+          )}
+          {query === '' && (
+            <button type="button" className="btn btn-outline-light" onClick={clear}>
+              <Trash2 size={18} aria-hidden />
+              {t('past.clear')}
+            </button>
+          )}
+        </div>
+      )}
+      {empty && query === '' && <p className="dl-empty">{t('empty')}</p>}
     </>
   );
 }

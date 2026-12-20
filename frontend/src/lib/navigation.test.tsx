@@ -37,20 +37,20 @@ const back = () => act(() => window.history.back());
 
 it('going back closes what lies over the page and stays on the page', async () => {
   await render(<Page />);
-  act(() => navigate('/history'));
+  act(() => navigate('/settings'));
   act(() => overlay.open('a'));
-  expect([overlay.value, path]).toEqual(['a', '/history']);
+  expect([overlay.value, path]).toEqual(['a', '/settings']);
   back();
-  expect([overlay.value, path]).toEqual([null, '/history']);
+  expect([overlay.value, path]).toEqual([null, '/settings']);
 });
 
 it('closing with a button leaves no entry behind', async () => {
   await render(<Page />);
-  act(() => navigate('/history'));
+  act(() => navigate('/settings'));
   act(() => overlay.open('a'));
   act(() => overlay.close());
   act(() => overlay.close());
-  expect([overlay.value, path]).toEqual([null, '/history']);
+  expect([overlay.value, path]).toEqual([null, '/settings']);
   back();
   expect(path).toBe('/');
 });
@@ -67,7 +67,7 @@ it('a page opened from over another takes the place of what was open', async () 
 
 it('closing twice before the browser went back leaves the page where it is', async () => {
   await render(<Page />);
-  act(() => navigate('/history'));
+  act(() => navigate('/settings'));
   act(() => overlay.open('a'));
   const leave = vi.mocked(window.history.back).getMockImplementation()!;
   const asked = vi.spyOn(window.history, 'back').mockImplementation(() => {});
@@ -75,7 +75,7 @@ it('closing twice before the browser went back leaves the page where it is', asy
   overlay.close();
   expect(asked).toHaveBeenCalledOnce();
   act(() => leave.call(window.history));
-  expect([overlay.value, path]).toEqual([null, '/history']);
+  expect([overlay.value, path]).toEqual([null, '/settings']);
 });
 
 it('opening again what is open adds no entry', async () => {

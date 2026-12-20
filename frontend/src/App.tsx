@@ -1,9 +1,8 @@
-import { Download, History, Plus, Settings } from 'lucide-react';
+import { Download, Plus, Settings } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { AddSheet } from './features/downloads/AddSheet';
 import { DownloadsPage, useDownloads } from './features/downloads/DownloadsPage';
-import { HistoryPage } from './features/history/HistoryPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { Viewer, viewable } from './features/viewer/Viewer';
 import { t } from './lib/i18n';
@@ -37,7 +36,7 @@ export function App() {
   }, [gone, closeViewer]);
   const running = data?.filter((item) => item.status === 'running').length ?? 0;
   // The page the app opens on shows at once; a page the navbar opens rises into place.
-  const page = location.pathname === '/settings' ? 'settings' : location.pathname === '/history' ? 'history' : 'downloads';
+  const page = location.pathname === '/settings' ? 'settings' : 'downloads';
   const [firstPage] = useState(page);
   const [moved, setMoved] = useState(false);
   if (!moved && page !== firstPage) setMoved(true);
@@ -61,7 +60,6 @@ export function App() {
     <>
       <main key={page} className={`dl-main${page === 'settings' ? ' is-form' : ''}${moved ? ' dl-page-in' : ''}`}>
         {page === 'settings' && <SettingsPage site={location.searchParams.get('site')} />}
-        {page === 'history' && <HistoryPage onAgain={adding.open} />}
         {page === 'downloads' && <DownloadsPage />}
       </main>
       <nav ref={nav} className="dl-nav" aria-label={t('nav.label')}>
@@ -73,9 +71,6 @@ export function App() {
               {running}
             </span>
           )}
-        </NavLink>
-        <NavLink path="/history" current={page === 'history'} text={t('history.title')} label={t('history.title')}>
-          <History aria-hidden />
         </NavLink>
         <NavLink path="/settings" current={page === 'settings'} text={t('nav.settings')} label={t('nav.settings')}>
           <Settings aria-hidden />
