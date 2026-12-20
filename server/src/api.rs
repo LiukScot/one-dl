@@ -901,6 +901,9 @@ mod tests {
         let root = tempfile::tempdir().expect("dir");
         let (app, queue) = app(root.path());
         finished(&queue, root.path(), "Clip.mp4", "x");
+        db::insert(&queue.db(), "b", "https://x.com/b", "x.com", "yt-dlp").expect("insert");
+        db::finish(&mut queue.db(), "b", &[], None).expect("finish");
+        db::delete(&queue.db(), "a").expect("delete");
         let (_, body) = call(&app, "GET", "/api/history?search=cl", None).await;
         let found: serde_json::Value = serde_json::from_str(&body).expect("json");
         let entry = &found["entries"][0];
@@ -914,12 +917,17 @@ mod tests {
         assert_eq!(delete().await.0, StatusCode::NOT_FOUND);
         let empty = r#"{"entries":[],"more":false}"#;
         assert_eq!(call(&app, "GET", "/api/history", None).await.1, empty);
-        assert_eq!(db::list(&queue.db()).expect("list").len(), 1);
 
-        crate::history::record(&queue.db(), "a").expect("record");
+        db::insert(&queue.db(), "c", "https://x.com/c", "x.com", "yt-dlp").expect("insert");
+        db::finish(&mut queue.db(), "c", &[], None).expect("finish");
+        db::delete(&queue.db(), "c").expect("delete");
         let (status, _) = call(&app, "DELETE", "/api/history", None).await;
         assert_eq!(status, StatusCode::NO_CONTENT);
         assert_eq!(call(&app, "GET", "/api/history", None).await.1, empty);
+        // One still in the list is remembered when a cleanup deletes it later.
+        db::delete(&queue.db(), "b").expect("delete");
+        let (_, body) = call(&app, "GET", "/api/history", None).await;
+        assert!(body.contains("https://x.com/b"), "{body}");
     }
 
     #[tokio::test]
@@ -942,6 +950,7 @@ mod tests {
         assert_eq!(items.len(), 3);
         for item in items {
             db::finish(&mut queue.db(), &item.id, &[], None).expect("finish");
+            db::delete(&queue.db(), &item.id).expect("delete");
         }
         let (_, body) = call(&app, "GET", "/api/history", None).await;
         assert_eq!(body, r#"{"entries":[],"more":false}"#);

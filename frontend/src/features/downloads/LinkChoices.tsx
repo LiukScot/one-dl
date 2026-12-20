@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import type { Choices } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 import { choicesLine } from './model';
 
 const OPTIONS = {
@@ -56,33 +57,38 @@ export function LinkChoices({ choices, note, onChange }: { choices: Choices | un
         </span>
         {open ? <ChevronUp size={20} aria-hidden /> : <ChevronDown size={20} aria-hidden />}
       </button>
-      {open && choices && (
-        <>
-          {group('media', choices)}
-          {choices.media === 'audio' ? (
-            group('audio_format', choices)
-          ) : (
-            <>
-              {group('quality', choices)}
-              {group('video_format', choices)}
-              {choices.quality === 'best' && choices.video_format === 'mp4' && <p className="dl-detail dl-choice-note">{t('choices.mp4Best')}</p>}
-              <label className="dl-row dl-wrap dl-choice">
-                <span className="dl-text">
-                  <span className="dl-title block">{t('choices.subtitles')}</span>
-                  <span className="dl-detail block">{t('choices.subtitlesHelp')}</span>
-                </span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="form-check-input"
-                  checked={choices.subtitles}
-                  onChange={() => onChange({ ...choices, subtitles: !choices.subtitles })}
-                />
-              </label>
-            </>
-          )}
-        </>
-      )}
+      <Reveal>
+        {open && choices && (
+          <>
+            {group('media', choices)}
+            <Reveal>{choices.media === 'audio' && group('audio_format', choices)}</Reveal>
+            <Reveal>
+              {choices.media !== 'audio' && (
+                <>
+                  {group('quality', choices)}
+                  {group('video_format', choices)}
+                  <Reveal>
+                    {choices.quality === 'best' && choices.video_format === 'mp4' && <p className="dl-detail dl-choice-note">{t('choices.mp4Best')}</p>}
+                  </Reveal>
+                  <label className="dl-row dl-wrap dl-choice">
+                    <span className="dl-text">
+                      <span className="dl-title block">{t('choices.subtitles')}</span>
+                      <span className="dl-detail block">{t('choices.subtitlesHelp')}</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      className="form-check-input"
+                      checked={choices.subtitles}
+                      onChange={() => onChange({ ...choices, subtitles: !choices.subtitles })}
+                    />
+                  </label>
+                </>
+              )}
+            </Reveal>
+          </>
+        )}
+      </Reveal>
     </>
   );
 }

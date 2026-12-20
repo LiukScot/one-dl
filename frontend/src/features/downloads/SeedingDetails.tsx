@@ -5,6 +5,7 @@ import { fileUrl, type Download, type SeedingChange, type Torrent } from '../../
 import { useConfirm } from '../../lib/confirm';
 import { bytes, duration, ratio } from '../../lib/format';
 import { t } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 import { limitReached, typedNumber, vpnQuestion } from './model';
 import { useAsksFirst } from './useTorrents';
 
@@ -110,23 +111,25 @@ export function SeedingDetails({
           {t('action.removeFiles')}
         </button>
       </div>
-      {own !== null && (
-        <form className="dl-own-ratio" onSubmit={saveOwn}>
-          <label htmlFor={`ratio-${item.id}`}>{t('seeding.ownLabel')}</label>
-          <input
-            id={`ratio-${item.id}`}
-            className="form-control dl-field"
-            inputMode="decimal"
-            autoComplete="off"
-            autoFocus
-            value={own}
-            onChange={(event) => setOwn(event.target.value)}
-          />
-          <button type="submit" className="btn btn-primary" disabled={!typed}>
-            {t('seeding.set')}
-          </button>
-        </form>
-      )}
+      <Reveal>
+        {own !== null && (
+          <form className="dl-own-ratio" onSubmit={saveOwn}>
+            <label htmlFor={`ratio-${item.id}`}>{t('seeding.ownLabel')}</label>
+            <input
+              id={`ratio-${item.id}`}
+              className="form-control dl-field"
+              inputMode="decimal"
+              autoComplete="off"
+              autoFocus
+              value={own}
+              onChange={(event) => setOwn(event.target.value)}
+            />
+            <button type="submit" className="btn btn-primary" disabled={!typed}>
+              {t('seeding.set')}
+            </button>
+          </form>
+        )}
+      </Reveal>
     </div>
   );
 }

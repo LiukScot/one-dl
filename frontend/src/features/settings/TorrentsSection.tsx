@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { api, type Torrents, type TorrentSettings } from '../../lib/api';
 import { fieldNumber } from '../../lib/format';
 import { t, type Key } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 import { typedNumber } from '../downloads/model';
 import { TORRENTS_KEY, useTorrents } from '../downloads/useTorrents';
 
@@ -47,12 +48,14 @@ function LimitRow({ name, help, value, onSave }: { name: Key; help: Key; value: 
           onKeyDown={(event) => event.key === 'Enter' && save()}
         />
       </div>
-      {wrong && (
-        <p className="dl-problem" role="alert">
-          <CircleAlert size={18} aria-hidden />
-          {t('torrents.notNumber', { text: text ?? '' })}
-        </p>
-      )}
+      <Reveal>
+        {wrong && (
+          <p className="dl-problem" role="alert">
+            <CircleAlert size={18} aria-hidden />
+            {t('torrents.notNumber', { text: text ?? '' })}
+          </p>
+        )}
+      </Reveal>
     </li>
   );
 }
@@ -129,16 +132,20 @@ export function TorrentsSection() {
             <p className="dl-note">{t(data.reachable ? 'torrents.reachable' : 'torrents.notReachable', { port: data.port })}</p>
           </>
         )}
-        {save.error && (
-          <p className="dl-note is-error" role="alert">
-            {save.error.message}
-          </p>
-        )}
-        {torrents.error && (
-          <p className="dl-note is-error" role="alert">
-            {t('loadError', { error: torrents.error.message })}
-          </p>
-        )}
+        <Reveal>
+          {save.error && (
+            <p className="dl-note is-error" role="alert">
+              {save.error.message}
+            </p>
+          )}
+        </Reveal>
+        <Reveal>
+          {torrents.error && (
+            <p className="dl-note is-error" role="alert">
+              {t('loadError', { error: torrents.error.message })}
+            </p>
+          )}
+        </Reveal>
       </div>
     </section>
   );

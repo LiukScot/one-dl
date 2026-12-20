@@ -603,6 +603,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.dl-thumb > img[data-loaded] {
+  opacity: 1;
 }
 
 .dl-text {
@@ -706,10 +712,30 @@
   content: "";
   position: absolute;
   right: 0;
-  bottom: 0;
+  /* Past the bottom edge too: the inset misses the bar above the iPhone keyboard. */
+  bottom: -50vh;
   left: 0;
-  height: var(--keyboard-inset, 0px);
+  height: calc(var(--keyboard-inset, 0px) + 50vh);
   background: hsl(var(--card));
+}
+
+/* iOS shows the page past the bottom edge behind its keyboard, where no fixed
+   element is drawn: while a field of the sheet has the keyboard the page hides
+   and the sheet's colour shows there. The focus decides, not the measured
+   keyboard, since each iOS browser counts its own bars differently. */
+@media (max-width: 1023.98px) and (pointer: coarse) {
+  html:has(.dl-sheet :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus),
+  html:has(.dl-sheet :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus) body {
+    background: hsl(var(--card));
+  }
+
+  html:has(.dl-sheet :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus) #root {
+    visibility: hidden;
+  }
+
+  .dl-sheet-backdrop {
+    visibility: visible;
+  }
 }
 
 .dl-sheet {
@@ -819,6 +845,22 @@
   animation: 300ms cubic-bezier(0.2, 0, 0, 1) both dl-page-rise;
 }
 
+/* What takes the place of something else in a panel. */
+.dl-fade {
+  animation: 200ms ease both dl-fade-in;
+}
+
+/* Holds the margins of what opens in it, or the height would jump at the end. */
+.dl-reveal {
+  display: flow-root;
+}
+
+/* Rows that leave fade out under the others. */
+.dl-rows {
+  position: relative;
+  isolation: isolate;
+}
+
 @keyframes dl-fade-in {
   from {
     opacity: 0;
@@ -852,12 +894,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dl-nav-pill,
-  .dl-confirm {
+  .dl-confirm,
+  .dl-bar > span,
+  .dl-thumb > img {
     transition: none;
   }
 
   .dl-sheet-backdrop,
   .dl-sheet,
+  .dl-fade,
   .dl-page-in {
     animation: none;
   }
@@ -1150,21 +1195,23 @@ button.dl-thumb:focus-visible {
   outline-offset: 2px;
 }
 
-.dl-history-tools {
+.dl-list {
   margin-top: 1.25rem;
 }
 
-.dl-history-tools > .form-control {
-  flex: 1;
-  min-width: 0;
+/* A download without its files: quieter than those the server still has. */
+.dl-past .dl-title {
+  color: hsl(var(--muted-foreground));
 }
 
-.dl-history-tools > .btn {
-  flex: none;
+.dl-past .dl-text {
+  text-align: start;
 }
 
-.dl-history {
-  margin-top: 1.25rem;
+.dl-past .dl-text:focus-visible {
+  border-radius: 0.5rem;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 .dl-more {
@@ -1192,7 +1239,7 @@ button.dl-thumb:focus-visible {
   outline-offset: 2px;
 }
 
-.list-group-item > .dl-note {
+.list-group-item .dl-reveal > .dl-note:first-child {
   margin-top: 0.875rem;
 }
 
@@ -1220,12 +1267,14 @@ button.dl-thumb:focus-visible {
   border: 0;
   background: #000;
   color: #fff;
-  transition: opacity 200ms ease;
+  transition: 280ms cubic-bezier(0.2, 0, 0, 1);
+  transition-property: opacity, transform;
 }
 
 @starting-style {
   .viewer[open] {
     opacity: 0;
+    transform: scale(0.95);
   }
 }
 

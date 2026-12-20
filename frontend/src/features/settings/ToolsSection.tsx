@@ -4,6 +4,7 @@ import { CircleAlert, Image, RefreshCw, SquarePlay } from 'lucide-react';
 import { api, type Tools } from '../../lib/api';
 import { when } from '../../lib/format';
 import { t } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 
 const TOOLS_KEY = ['tools'];
 
@@ -49,12 +50,14 @@ export function ToolsSection() {
                       </div>
                       {tool.version && <span className="dl-version">{tool.version}</span>}
                     </div>
-                    {error && (
-                      <p className="dl-problem">
-                        <CircleAlert size={18} aria-hidden />
-                        {error}
-                      </p>
-                    )}
+                    <Reveal>
+                      {error && (
+                        <p className="dl-problem">
+                          <CircleAlert size={18} aria-hidden />
+                          {error}
+                        </p>
+                      )}
+                    </Reveal>
                   </li>
                 );
               })}
@@ -75,11 +78,13 @@ export function ToolsSection() {
             </div>
           </>
         )}
-        {failure && (
-          <p className="dl-note is-error" role="alert">
-            {t('loadError', { error: failure.message })}
-          </p>
-        )}
+        <Reveal>
+          {failure && (
+            <p className="dl-note is-error" role="alert">
+              {t('loadError', { error: failure.message })}
+            </p>
+          )}
+        </Reveal>
       </div>
     </section>
   );

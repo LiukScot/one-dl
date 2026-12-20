@@ -36,7 +36,7 @@ paths:
                 choices:
                   description: Without them the link takes those of the last one.
                   $ref: '#/components/schemas/Choices'
-                incognito: { type: boolean, default: false, description: Leave nothing in the history. }
+                incognito: { type: boolean, default: false, description: Forget the link once its files are deleted. }
       responses:
         '201':
           description: The queued download.
@@ -68,7 +68,7 @@ paths:
                 choices:
                   description: Without them the links take those of the last one.
                   $ref: '#/components/schemas/Choices'
-                incognito: { type: boolean, default: false, description: Leave nothing in the history. }
+                incognito: { type: boolean, default: false, description: Forget the link once its files are deleted. }
       responses:
         '201':
           description: How many links were queued.
@@ -140,7 +140,7 @@ paths:
         '422': { $ref: '#/components/responses/Error' }
   /api/downloads/{id}:
     delete:
-      summary: Remove a download and delete its files from the server.
+      summary: Remove a download, delete its files from the server and forget its link.
       parameters: [{ $ref: '#/components/parameters/Id' }]
       responses:
         '204': { description: Removed. }
@@ -206,7 +206,7 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
   /api/history:
     get:
-      summary: Finished downloads, newest first, 50 at a time.
+      summary: Finished downloads whose files a cleanup deleted, newest first, 50 at a time.
       parameters:
         - { name: search, in: query, schema: { type: string }, description: Words of the title, the site or the link. }
         - { name: before, in: query, schema: { type: integer }, description: Only entries older than the one with this id. }
@@ -224,12 +224,12 @@ paths:
                     items: { $ref: '#/components/schemas/HistoryEntry' }
                   more: { type: boolean, description: Older entries match too. }
     delete:
-      summary: Delete the whole history. Downloads and files stay.
+      summary: Forget every finished download without files. Those in the list of downloads stay remembered.
       responses:
         '204': { description: Deleted. }
   /api/history/{id}:
     delete:
-      summary: Delete one entry of the history.
+      summary: Forget one finished download without files.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
@@ -338,7 +338,7 @@ paths:
                 limit: { type: string, enum: [settings, none, own] }
                 ratio: { type: number, exclusiveMinimum: 0, maximum: 1000, description: Required with the limit `own`. }
                 without_vpn: { type: boolean, description: Consent to use the server's own address. }
-                incognito: { type: boolean, default: false, description: Leave nothing in the history. }
+                incognito: { type: boolean, default: false, description: Forget the link once its files are deleted. }
       responses:
         '200':
           description: The torrent.
@@ -540,7 +540,7 @@ components:
           description: Why a finished torrent no longer seeds.
     HistoryEntry:
       type: object
-      required: [id, url, site, title, kind, size, finished_at, download_id]
+      required: [id, url, site, title, kind, size, finished_at]
       properties:
         id: { type: integer }
         url: { type: string }
@@ -549,7 +549,6 @@ components:
         kind: { type: [string, 'null'], enum: [video, audio, image, torrent, null] }
         size: { type: integer, description: Bytes of all its files. }
         finished_at: { type: integer, description: Unix time in seconds. }
-        download_id: { type: [string, 'null'], description: The download, while it is still in the list. }
     Download:
       type: object
       required: [id, url, site, engine, status, received, files_done, speed, has_log, created_at, files, torrent]

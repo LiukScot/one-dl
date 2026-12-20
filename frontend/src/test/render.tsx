@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 import { ConfirmProvider } from '../lib/confirm';
 
@@ -10,6 +10,13 @@ import { ConfirmProvider } from '../lib/confirm';
 
 const mounted: (() => void)[] = [];
 let client: QueryClient;
+
+// happy-dom never ends an animation: here each one ends as soon as it starts.
+beforeEach(() => {
+  vi.spyOn(Element.prototype, 'animate').mockImplementation(
+    () => ({ cancel: () => {}, set onfinish(then: () => void) { then(); } }) as unknown as Animation
+  );
+});
 
 afterEach(() => {
   mounted.splice(0).forEach((unmount) => unmount());
@@ -40,10 +47,12 @@ export async function render(ui: ReactNode) {
   };
 }
 
-/** Answers every request from `routes`, keyed by method and path, with JSON; others get 404. */
+/** Answers every request from `routes`, keyed by method and path, with JSON; others get 404.
+ *  No download is past unless `routes` says so. */
 export function serve(routes: Record<string, { status?: number; body: unknown }>) {
   const fetch = vi.fn(async (path: string, init?: RequestInit) => {
-    const route = routes[`${init?.method ?? 'GET'} ${path}`];
+    const call = `${init?.method ?? 'GET'} ${path}`;
+    const route = routes[call] ?? (call === 'GET /api/history?search=' ? { body: { entries: [], more: false } } : undefined);
     return new Response(JSON.stringify(route?.body ?? { error: 'not found' }), { status: route ? (route.status ?? 200) : 404 });
   });
   vi.stubGlobal('fetch', fetch);

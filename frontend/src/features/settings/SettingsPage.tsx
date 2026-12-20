@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useConfirm } from '../../lib/confirm';
 import { date } from '../../lib/format';
 import { t, tCount } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 import { findSites, lastUpdate } from './cookies';
 import { DownloadsSection } from './DownloadsSection';
 import { ToolsSection } from './ToolsSection';
@@ -129,16 +130,20 @@ export function SettingsPage({ site }: { site: string | null }) {
               </button>
             )}
           </div>
-          {upload.data && (
-            <p className="dl-note" role="status">
-              {tCount('cookies.imported', upload.data.length)}
-            </p>
-          )}
-          {failure && (
-            <p className="dl-note is-error" role="alert">
-              {failure.message}
-            </p>
-          )}
+          <Reveal>
+            {upload.data && (
+              <p className="dl-note" role="status">
+                {tCount('cookies.imported', upload.data.length)}
+              </p>
+            )}
+          </Reveal>
+          <Reveal>
+            {failure && (
+              <p className="dl-note is-error" role="alert">
+                {failure.message}
+              </p>
+            )}
+          </Reveal>
         </div>
       </section>
       <DownloadsSection />

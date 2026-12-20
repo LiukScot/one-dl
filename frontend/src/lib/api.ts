@@ -49,9 +49,7 @@ const historyEntry = z.object({
   title: z.string().nullable(),
   kind: z.string().nullable(),
   size: z.number(),
-  finished_at: z.number(),
-  /** The download, while the server still has its files. */
-  download_id: z.string().nullable()
+  finished_at: z.number()
 });
 export type HistoryEntry = z.infer<typeof historyEntry>;
 
@@ -172,7 +170,7 @@ export const api = {
   choices: () => request('/api/choices', choices),
   /** Queues up to 500 links with the same choices: all of them or none.
    *  Without `choices` the server takes those of the last link. An
-   *  `incognito` link leaves nothing in the history. */
+   *  `incognito` link is forgotten once its files are deleted. */
   add: (links: NewLink[], choices: Choices | undefined, incognito: boolean) =>
     request('/api/downloads/batch', z.object({ added: z.number() }), { method: 'POST', body: JSON.stringify({ links, choices, incognito }) }),
   /** Lists a playlist or a channel without downloading it. */
@@ -184,7 +182,7 @@ export const api = {
   resumeWithoutVpn: (id: string) => request(`/api/downloads/${id}/resume?without_vpn=true`, download, { method: 'POST' }),
   remove: (id: string) => request(`/api/downloads/${id}`, null, { method: 'DELETE' }),
   log: (id: string) => request(`/api/downloads/${id}/log`, z.object({ log: z.string() })),
-  /** The newest entries that match `search`, or those older than the entry `before`. */
+  /** The newest downloads without files that match `search`, or those older than the entry `before`. */
   history: (search: string, before: number | null) => {
     const query = new URLSearchParams({ search });
     if (before !== null) query.set('before', String(before));

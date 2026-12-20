@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 
 import { api, type Download } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 
 /** Copies what `element` shows. Browsers give `navigator.clipboard` only to
  *  an https page; on the others the old command copies the selection. */
@@ -25,29 +26,31 @@ export function FailureLog({ item }: { item: Download }) {
   const { data, error } = useQuery({ queryKey: ['log', item.id, item.finished_at], queryFn: () => api.log(item.id) });
   const text = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState<boolean>();
-  if (error) {
-    return (
-      <p className="dl-note is-error" role="alert">
-        {error.message}
-      </p>
-    );
-  }
-  if (!data) return null;
   return (
-    <>
-      <p className="dl-note">{t('log.help')}</p>
-      <pre ref={text} className="dl-log" tabIndex={0} aria-label={t('action.details')}>
-        {data.log}
-      </pre>
-      <div className="dl-actions">
-        <button type="button" className="btn btn-outline-light" onClick={async () => text.current && setCopied(await copy(text.current))}>
-          <Copy size={18} aria-hidden />
-          {t('log.copy')}
-        </button>
-        <p className="dl-note dl-copied" role="status">
-          {copied !== undefined && t(copied ? 'log.copied' : 'log.notCopied')}
+    <Reveal>
+      {error ? (
+        <p className="dl-note is-error" role="alert">
+          {error.message}
         </p>
-      </div>
-    </>
+      ) : (
+        data && (
+          <>
+            <p className="dl-note">{t('log.help')}</p>
+            <pre ref={text} className="dl-log" tabIndex={0} aria-label={t('action.details')}>
+              {data.log}
+            </pre>
+            <div className="dl-actions">
+              <button type="button" className="btn btn-outline-light" onClick={async () => text.current && setCopied(await copy(text.current))}>
+                <Copy size={18} aria-hidden />
+                {t('log.copy')}
+              </button>
+              <p className="dl-note dl-copied" role="status">
+                {copied !== undefined && t(copied ? 'log.copied' : 'log.notCopied')}
+              </p>
+            </div>
+          </>
+        )
+      )}
+    </Reveal>
   );
 }

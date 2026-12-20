@@ -1,5 +1,5 @@
-//! The finished downloads, which stay here after their files go. An entry is
-//! written by `db::finish`.
+//! The finished downloads whose files a cleanup deleted. `db::finish` writes an
+//! entry, which shows once the download leaves the list.
 
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -30,8 +30,6 @@ struct Entry {
     /// Bytes of all its files.
     size: i64,
     finished_at: i64,
-    /// The download, while it is still in the list with its files.
-    download_id: Option<String>,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -54,27 +52,41 @@ pub fn record(conn: &Connection, download_id: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
-/// The newest entries older than the entry `before`, whose title, site or
-/// link contains `search`.
+/// Deletes the entry of a download the user removes.
+pub fn forget(conn: &Connection, download_id: &str) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM history WHERE download_id = ?1", [download_id])?;
+    Ok(())
+}
+
+/// The newest entries older than the entry `before`, of downloads no longer in
+/// the list, whose title, site and link contain every word of `search`.
 fn page(conn: &Connection, search: &str, before: Option<i64>) -> rusqlite::Result<Page> {
-    let text = search
-        .trim()
-        .replace('\\', r"\\")
-        .replace('%', r"\%")
-        .replace('_', r"\_");
+    let words: Vec<String> = search
+        .split_whitespace()
+        .map(|word| {
+            let literal = word
+                .replace('\\', r"\\")
+                .replace('%', r"\%")
+                .replace('_', r"\_");
+            format!("%{literal}%")
+        })
+        .collect();
+    let words = serde_json::to_string(&words).expect("strings"); // reason: a list of strings is always JSON
     let mut entries: Vec<Entry> = conn
         .prepare(
-            r"SELECT h.id, h.url, h.site, h.title, h.kind, h.size, h.finished_at, d.id
+            r"SELECT h.id, h.url, h.site, h.title, h.kind, h.size, h.finished_at
               FROM history h
-              LEFT JOIN downloads d ON d.id = h.download_id AND d.status = 'done'
               WHERE h.id < ?1
-                AND (h.title LIKE ?2 ESCAPE '\' OR h.site LIKE ?2 ESCAPE '\' OR h.url LIKE ?2 ESCAPE '\')
+                AND NOT EXISTS (SELECT 1 FROM downloads d WHERE d.id = h.download_id)
+                AND NOT EXISTS (
+                  SELECT 1 FROM json_each(?2) word
+                  WHERE coalesce(h.title, '') || ' ' || h.site || ' ' || h.url NOT LIKE word.value ESCAPE '\')
               ORDER BY h.id DESC LIMIT ?3",
         )?
         .query_map(
             params![
                 before.unwrap_or(i64::MAX),
-                format!("%{text}%"),
+                words,
                 PAGE as i64 + 1
             ],
             |row| {
@@ -86,7 +98,6 @@ fn page(conn: &Connection, search: &str, before: Option<i64>) -> rusqlite::Resul
                     kind: row.get(4)?,
                     size: row.get(5)?,
                     finished_at: row.get(6)?,
-                    download_id: row.get(7)?,
                 })
             },
         )?
@@ -108,8 +119,11 @@ async fn list(State(queue): State<Queue>, Query(query): Query<Search>) -> Result
 }
 
 async fn clear(State(queue): State<Queue>) -> Result<StatusCode> {
-    // Every entry goes: the user asked to clear the history.
-    queue.db().execute("DELETE FROM history", [])?;
+    // The entries of downloads in the list stay: the user does not see them.
+    queue.db().execute(
+        "DELETE FROM history WHERE download_id NOT IN (SELECT id FROM downloads)",
+        [],
+    )?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -153,6 +167,12 @@ mod tests {
         db::finish(conn, id, &files, Some(title)).expect("finish");
     }
 
+    /// A download whose files a cleanup deleted.
+    fn past(conn: &mut Connection, id: &str, title: &str) {
+        finish(conn, id, title);
+        db::delete(conn, id).expect("delete");
+    }
+
     fn titles(page: &Page) -> Vec<&str> {
         page.entries
             .iter()
@@ -161,17 +181,14 @@ mod tests {
     }
 
     #[test]
-    fn an_entry_outlives_its_download() {
+    fn an_entry_takes_the_place_of_its_download() {
         let mut conn = memory();
         finish(&mut conn, "a", "Lake");
-        let entry = |conn: &Connection| page(conn, "", None).expect("page").entries.remove(0);
-        assert_eq!(entry(&conn).download_id.as_deref(), Some("a"));
+        let entries = |conn: &Connection| page(conn, "", None).expect("page").entries;
+        assert_eq!(entries(&conn), [], "still in the list");
         db::delete(&conn, "a").expect("delete");
-        let left = entry(&conn);
-        assert_eq!(
-            (left.download_id, left.title.as_deref(), left.size),
-            (None, Some("Lake"), 7)
-        );
+        let left = entries(&conn).remove(0);
+        assert_eq!((left.title.as_deref(), left.size), (Some("Lake"), 7));
     }
 
     #[test]
@@ -182,6 +199,9 @@ mod tests {
         db::finish(&mut conn, "a", &[], Some("Secret")).expect("finish");
         db::insert(&conn, "b", "https://b", "b", "yt-dlp").expect("insert");
         db::fail(&conn, "b", "other", "no", None).expect("fail");
+        for id in ["a", "b"] {
+            db::delete(&conn, id).expect("delete");
+        }
         assert_eq!(page(&conn, "", None).expect("page").entries, []);
     }
 
@@ -190,17 +210,20 @@ mod tests {
         let mut conn = memory();
         finish(&mut conn, "a", "Lake");
         db::finish(&mut conn, "a", &[], None).expect("finish");
+        db::delete(&conn, "a").expect("delete");
         assert_eq!(page(&conn, "", None).expect("page").entries.len(), 1);
     }
 
     #[test]
     fn the_search_takes_its_text_literally() {
         let mut conn = memory();
-        finish(&mut conn, "a", "100% Lake");
-        finish(&mut conn, "b", "Mountain");
+        past(&mut conn, "a", "100% Lake");
+        past(&mut conn, "b", "Mountain");
         let find = |text: &str| page(&conn, text, None).expect("page");
         assert_eq!(titles(&find("lake")), ["100% Lake"]);
         assert_eq!(titles(&find(" ample/b ")), ["Mountain"]);
+        assert_eq!(titles(&find("ex.ample  MOUNT")), ["Mountain"]);
+        assert_eq!(find("lake mountain").entries, []);
         assert_eq!(titles(&find("%")), ["100% Lake"]);
         assert_eq!(find("_").entries, []);
     }
@@ -209,7 +232,7 @@ mod tests {
     fn older_entries_come_a_page_at_a_time() {
         let mut conn = memory();
         for n in 0..=PAGE {
-            finish(&mut conn, &n.to_string(), &format!("n{n}"));
+            past(&mut conn, &n.to_string(), &format!("n{n}"));
         }
         let first = page(&conn, "", None).expect("page");
         assert_eq!((first.entries.len(), first.more), (PAGE, true));

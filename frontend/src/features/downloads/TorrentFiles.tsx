@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, type Draft } from '../../lib/api';
 import { bytes } from '../../lib/format';
 import { t } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 import { ChoiceList } from './ChoiceList';
 import { asksFirst, fileKind, type FileKind } from './model';
 import { useTorrents } from './useTorrents';
@@ -72,11 +73,13 @@ export function TorrentFiles({
           {t('torrent.vpnOff')}
         </p>
       )}
-      {error && (
-        <p className="dl-detail is-error" role="alert">
-          {error.message}
-        </p>
-      )}
+      <Reveal>
+        {error && (
+          <p className="dl-detail is-error" role="alert">
+            {error.message}
+          </p>
+        )}
+      </Reveal>
       <div className="dl-actions" style={{ justifyContent: 'flex-end', marginTop: '1rem' }}>
         <button type="button" className="btn btn-outline-light" onClick={onCancel}>
           {t('action.cancel')}

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '../../lib/api';
 import { t } from '../../lib/i18n';
+import { Reveal } from '../../lib/Reveal';
 
 const SETTINGS_KEY = ['settings'];
 /** The server refuses more: sites start to block it. */
@@ -38,16 +39,20 @@ export function DownloadsSection() {
           </fieldset>
         )}
         <p className="dl-note">{t('parallel.help')}</p>
-        {save.error && (
-          <p className="dl-note is-error" role="alert">
-            {save.error.message}
-          </p>
-        )}
-        {settings.error && (
-          <p className="dl-note is-error" role="alert">
-            {t('loadError', { error: settings.error.message })}
-          </p>
-        )}
+        <Reveal>
+          {save.error && (
+            <p className="dl-note is-error" role="alert">
+              {save.error.message}
+            </p>
+          )}
+        </Reveal>
+        <Reveal>
+          {settings.error && (
+            <p className="dl-note is-error" role="alert">
+              {t('loadError', { error: settings.error.message })}
+            </p>
+          )}
+        </Reveal>
       </div>
     </section>
   );
