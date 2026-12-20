@@ -706,10 +706,30 @@
   content: "";
   position: absolute;
   right: 0;
-  bottom: 0;
+  /* Past the bottom edge too: the inset misses the bar above the iPhone keyboard. */
+  bottom: -50vh;
   left: 0;
-  height: var(--keyboard-inset, 0px);
+  height: calc(var(--keyboard-inset, 0px) + 50vh);
   background: hsl(var(--card));
+}
+
+/* iOS shows the page past the bottom edge behind its keyboard, where no fixed
+   element is drawn: while a field of the sheet has the keyboard the page hides
+   and the sheet's colour shows there. The focus decides, not the measured
+   keyboard, since each iOS browser counts its own bars differently. */
+@media (max-width: 1023.98px) and (pointer: coarse) {
+  html:has(.dl-sheet :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus),
+  html:has(.dl-sheet :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus) body {
+    background: hsl(var(--card));
+  }
+
+  html:has(.dl-sheet :is(textarea, input:not([type="checkbox"], [type="radio"], [type="file"])):focus) #root {
+    visibility: hidden;
+  }
+
+  .dl-sheet-backdrop {
+    visibility: visible;
+  }
 }
 
 .dl-sheet {
