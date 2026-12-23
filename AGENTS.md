@@ -233,7 +233,7 @@ issues and PRs from being smaller than that cost.
 - Start a release only when the owner asks:
   `gh workflow run release.yml --ref main`. To choose the version, add
   `-f version=1.3.0`.
-- The run publishes the Docker image as `ghcr.io/liukscot/one-dl:<version>`
+- The run publishes the Docker image as `ghcr.io/lu-scot/one-dl:<version>`
   and `:latest`. Attach no files to the release.
 - After the draft is ready, write `**New**` and `**Fixed**` lists; omit an
   empty list. List the shipped PRs with
