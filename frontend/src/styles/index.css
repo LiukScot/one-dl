@@ -1,5 +1,5 @@
 /* Design tokens and base components copied from GoonCave
-   (github.com/LiukScot/gooncave, commit ef9f532c): frontend/src/index.css
+   (github.com/lu-scot/gooncave, commit ef9f532c): frontend/src/index.css
    and the button, field, list, panel and corner-button rules of
    frontend/src/app.css. ADR 0006 says how to port later changes. The accent
    is GoonCave's default (pastel orange, `tint-2`) computed once with its
