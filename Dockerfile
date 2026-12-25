@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:25-trixie-slim AS web
+FROM node:26-trixie-slim AS web
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
