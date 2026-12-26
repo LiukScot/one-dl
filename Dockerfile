@@ -13,7 +13,7 @@ COPY Cargo.toml Cargo.lock rust-toolchain.toml ./
 COPY server/ server/
 RUN cargo build --release --locked
 
-FROM denoland/deno:bin-2.9.9 AS deno
+FROM denoland/deno:bin-2.9.10 AS deno
 
 FROM python:3.15-slim-trixie
 RUN apt-get update \
